@@ -1,0 +1,47 @@
+{
+  "projectType": "saas",
+  "projectName": "Recipes & Food Manager",
+  "projectDescription": "A Python CLI/GUI application for managing food items and recipes, planning diets, and tracking nutrition and spending statistics.",
+  "theme": "almond",
+  "primaryColor": "#E07B39",
+  "lightColor": "#F5D6B8",
+  "darkColor": "#8B3A0F",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          { "group": "Overview", "pages": ["introduction", "quickstart"] },
+          { "group": "Core Concepts", "pages": ["concepts/food-items", "concepts/recipes", "concepts/diets"] },
+          { "group": "Guides", "pages": ["guides/managing-food", "guides/creating-recipes", "guides/planning-diets", "guides/statistics"] },
+          { "group": "Configuration", "pages": ["configuration/settings"] }
+        ]
+      },
+      {
+        "tab": "Reference",
+        "groups": [
+          { "group": "Architecture", "pages": ["reference/architecture", "reference/data-model"] },
+          { "group": "Roadmap", "pages": ["reference/roadmap", "reference/changelog"] }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Define food/product items with price (€/kg), energy (kcal/100g), and optional unit properties",
+    "Create recipes composed of multiple food items with preparation time and quantities",
+    "Persist food and recipe data as JSON files for easy portability",
+    "Calculate total cost and nutritional values (calories, nutrients) per recipe or diet",
+    "Plan diets from defined food and recipe items",
+    "View statistics on nutrition intake and grocery spending patterns",
+    "YAML-based settings with sensible defaults and user overrides",
+    "Utility module system for extensibility"
+  ],
+  "publicApiSurface": [
+    "Food object (id, price, energy, unit)",
+    "Recipe object (name/id, food list with quantities, preparation time, comments)",
+    "BaseClass (save to JSON/YAML, load from JSON/YAML, instance registry)",
+    "settings.SETTINGS (merged user + default configuration dict)",
+    "functions.function1 (placeholder for core functions)",
+    "utils package (utility helper functions)"
+  ]
+}
