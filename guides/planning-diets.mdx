@@ -1,0 +1,132 @@
+---
+title: Planning diets
+description: Learn how to use recipes and food items to plan daily and weekly meals, and what diet features are coming in future releases.
+---
+
+Diet planning lets you arrange meals across a calendar — assigning recipes and individual food items to days of the week to track nutrition and spending over time.
+
+<Note>
+  Full diet calendar functionality is on the roadmap and not yet available. The core infrastructure (food items and recipes with cost and kcal calculations) is complete. This guide explains how to plan diets manually today and what to expect in upcoming releases.
+</Note>
+
+## What diet planning enables
+
+Once the diet planner is built, you will be able to:
+
+- Assign recipes and food items to specific days on a calendar view
+- View daily and weekly summaries of total cost and kilocalories
+- Generate ingredient shopping lists from a week's meal plan
+- Analyse spending and nutrition patterns over time
+
+## Planning a diet today
+
+While the calendar feature is not yet available, you can manually assemble daily and weekly meal plans using the existing recipe and food infrastructure.
+
+### Approach: assemble recipes per day
+
+Load the recipes you want to use and sum their statistics to get daily totals.
+
+```python
+from recipe import Recipe
+
+# Load the recipes for the day
+breakfast = Recipe.load("omelette")       # 381 kcal, €0.79
+lunch     = Recipe.load("chicken_salad")  # 520 kcal, €2.10
+dinner    = Recipe.load("pasta_bolognese") # 710 kcal, €1.85
+
+# Manually aggregate the day's totals
+day_recipes  = [breakfast, lunch, dinner]
+day_stats    = [r.get_stats() for r in day_recipes]
+
+total_kcal = sum(s["total_kcal"] for s in day_stats)
+total_cost = sum(s["total_cost"] for s in day_stats)
+
+print(f"Daily kcal: {total_kcal} kcal")
+print(f"Daily cost: €{total_cost:.2f}")
+```
+
+### Approach: represent a week as a dictionary
+
+Until a structured diet object is available, you can track a weekly plan as a plain dictionary.
+
+```python
+weekly_plan = {
+    "monday":    ["omelette", "chicken_salad", "pasta_bolognese"],
+    "tuesday":   ["greek_yoghurt", "lentil_soup", "grilled_salmon"],
+    "wednesday": ["scrambled_eggs", "tuna_wrap", "vegetable_stir_fry"],
+    "thursday":  ["omelette", "chicken_salad", "beef_stew"],
+    "friday":    ["greek_yoghurt", "tomato_soup", "pasta_bolognese"],
+    "saturday":  ["pancakes", "caesar_salad", "roast_chicken"],
+    "sunday":    ["french_toast", "minestrone", "grilled_salmon"],
+}
+
+week_total_kcal = 0
+week_total_cost = 0.0
+
+for day, recipe_ids in weekly_plan.items():
+    day_kcal = 0
+    day_cost = 0.0
+    for rid in recipe_ids:
+        stats     = Recipe.load(rid).get_stats()
+        day_kcal += stats["total_kcal"]
+        day_cost += stats["total_cost"]
+    print(f"{day.capitalize():10s}  {day_kcal:4d} kcal  €{day_cost:.2f}")
+    week_total_kcal += day_kcal
+    week_total_cost += day_cost
+
+print(f"\nWeekly total:  {week_total_kcal} kcal  €{week_total_cost:.2f}")
+```
+
+## Planned diet features
+
+<Note>
+  The following features are on the roadmap. They are not available in the current version.
+</Note>
+
+<Columns cols={2}>
+  <Card title="Diet calendar" icon="calendar">
+    Assign recipes and food items to days of the week. View a structured calendar showing what you plan to eat each day.
+  </Card>
+  <Card title="Daily and weekly summaries" icon="chart-bar">
+    Automatic totals for cost and kilocalories per day and per week, calculated from the assigned recipes.
+  </Card>
+  <Card title="Shopping lists" icon="list">
+    Generate a consolidated ingredient list from a week's diet plan, aggregating quantities across all recipes.
+  </Card>
+  <Card title="Nutrition and spending analysis" icon="magnifying-glass-chart">
+    Track patterns over time — identify which recipes drive the most cost or kilocalories, and spot trends in your weekly diet.
+  </Card>
+</Columns>
+
+## Tips for balanced meal planning
+
+Even without the calendar feature, the existing nutrition data lets you make well-informed choices.
+
+<Tip>
+  Before finalising a day's meals, run `get_stats()` on each recipe and add up the kcal. A common daily target is 2000–2500 kcal, but this varies based on individual factors.
+</Tip>
+
+**Balance protein, carbohydrates, and fat:**
+- High-protein foods (chicken, eggs, fish, legumes) keep energy density moderate and support satiety.
+- Oils and cheeses are very energy-dense — small quantities contribute a significant share of daily kcal.
+- Starchy staples (rice, pasta, bread) provide the bulk of carbohydrate energy.
+
+**Rotate recipes to avoid repetition:**
+Build a database of at least 10–15 recipes covering breakfast, lunch, and dinner so you can rotate across the week without repeating meals every day.
+
+**Track costs alongside nutrition:**
+The `price` field on each food item gives you an accurate cost per recipe. Use this to keep weekly grocery spending predictable.
+
+**Label recipes by meal type:**
+Until the diet planner is available, consider prefixing recipe IDs with the meal slot — e.g. `breakfast_omelette`, `lunch_chicken_salad`, `dinner_pasta_bolognese` — to make filtering easier.
+
+## What to expect in upcoming versions
+
+The roadmap for diet functionality includes:
+
+1. **Diet object** — a structured class that holds a weekly calendar of assigned recipes and food items, with `save()` and `load()` support like `Food` and `Recipe`.
+2. **Summary statistics** — total kcal and cost for any day or week range, broken down by recipe and by food item.
+3. **Shopping list generation** — aggregate all ingredients from a week's diet into a single deduplicated list with total quantities.
+4. **Pattern analysis** — identify which days or weeks are most expensive, which recipes contribute the most kcal, and track changes over time.
+
+Follow the [roadmap](/reference/roadmap) for the latest status on these features.

@@ -1,0 +1,241 @@
+---
+title: Creating recipes
+description: Learn how to build recipes from food items, specify quantities, and view automatic cost and nutrition totals.
+---
+
+A recipe combines food items with quantities and cooking metadata. Once defined, a recipe automatically calculates total cost and kilocalories from its ingredients — no manual arithmetic needed.
+
+## Recipe properties
+
+| Property | Type | Description |
+|---|---|---|
+| `id` / `name` | string | Unique identifier for the recipe |
+| `ingredients` | list | Food items paired with quantities |
+| `prep_time` | int | Preparation time in minutes |
+| `comments` | string | Optional notes (technique, serving suggestions, variations) |
+
+## Creating a recipe
+
+<Steps>
+  <Step title="Define the recipe and its metadata">
+    Start by giving the recipe a unique `id`, a preparation time in minutes, and an optional comment.
+
+    ```python
+    omelette = Recipe(
+        id="omelette",
+        prep_time=10,
+        comments="Classic French omelette. Use medium heat and don't overcook.",
+    )
+    ```
+  </Step>
+
+  <Step title="Add food items with quantities">
+    Add each ingredient by referencing a `Food` object and specifying a quantity. Quantities can be expressed in two ways:
+
+    - **Grams** — a plain number, e.g. `200` means 200g
+    - **Units** — a string ending in `u`, e.g. `"2u"` means 2 units (requires the `unit` property on the food item)
+
+    ```python
+    omelette.add_ingredient(food=eggs,          quantity="2u")   # 2 eggs × 60g = 120g
+    omelette.add_ingredient(food=cheddar_cheese, quantity=30)    # 30g of cheese
+    omelette.add_ingredient(food=olive_oil,      quantity=10)    # 10g of olive oil
+    ```
+
+    <Note>
+      The `"2u"` notation only works when the `Food` object has a `unit` property set. If it does not, the app logs a warning and falls back to multiplying by 100g. Always define `unit` on foods that are used by the piece.
+    </Note>
+  </Step>
+
+  <Step title="Review calculated statistics">
+    Once ingredients are added, call the statistics method to see the total cost and kilocalories.
+
+    ```python
+    stats = omelette.get_stats()
+    print(stats)
+    # {
+    #   "total_cost": 0.47,
+    #   "total_kcal": 351,
+    #   "ingredients": [
+    #     {"id": "eggs",          "grams": 120, "cost": 0.36, "kcal": 172},
+    #     {"id": "cheddar_cheese", "grams":  30, "cost": 0.36, "kcal": 121},
+    #     {"id": "olive_oil",      "grams":  10, "cost": 0.07, "kcal":  88}
+    #   ]
+    # }
+    ```
+  </Step>
+
+  <Step title="Save the recipe">
+    ```python
+    omelette.save()   # writes omelette.json to the database
+    ```
+  </Step>
+</Steps>
+
+## Specifying quantities
+
+<Tabs>
+  <Tab title="By weight (grams)">
+    Use a plain number to specify grams. This works for all food items regardless of whether they have a `unit` property.
+
+    ```python
+    recipe.add_ingredient(food=chicken_breast, quantity=200)  # 200g
+    recipe.add_ingredient(food=olive_oil,      quantity=15)   # 15g (~1 tablespoon)
+    recipe.add_ingredient(food=cheddar_cheese, quantity=30)   # 30g
+    ```
+
+    The internal cost and kcal calculations always work in grams, so weight quantities feed directly into the formulas:
+
+    ```
+    cost = price (€/kg) × grams / 1000
+    kcal = energy (kcal/100g) × grams / 100
+    ```
+  </Tab>
+
+  <Tab title="By units">
+    Use a string in the format `"{n}u"` (where `n` is the number of units) for foods that have the `unit` property set.
+
+    ```python
+    # eggs has unit=60 (one egg = 60g)
+    recipe.add_ingredient(food=eggs, quantity="2u")  # 2 × 60g = 120g
+
+    # bread_sliced has unit=30 (one slice = 30g)
+    recipe.add_ingredient(food=bread_sliced, quantity="3u")  # 3 × 30g = 90g
+    ```
+
+    The app converts units to grams before running any calculations, so the rest of the statistics pipeline is unchanged.
+
+    <Warning>
+      If `unit` is not defined on the food item and you pass a `"{n}u"` quantity, the app logs an alert and multiplies by 100g as a fallback. Check the food item definition if results look unexpectedly large.
+    </Warning>
+  </Tab>
+</Tabs>
+
+## Automatic cost and kcal calculation
+
+Recipes derive their totals entirely from their ingredient list. You never enter cost or kcal values on the recipe itself — the app computes them from the food items.
+
+For each ingredient:
+
+```
+cost_per_ingredient = price (€/kg) × grams / 1000
+kcal_per_ingredient = energy (kcal/100g) × grams / 100
+```
+
+The recipe total is the sum of all ingredient values:
+
+```
+total_cost = Σ cost_per_ingredient
+total_kcal = Σ kcal_per_ingredient
+```
+
+This means that any time you update a food item's price or energy value, all recipes that use it will reflect the change automatically on the next load.
+
+## Saving and reloading recipes
+
+```python
+# Save to disk
+omelette.save()          # writes omelette.json
+
+# Load back from disk
+omelette = Recipe.load("omelette")
+
+# Load all recipes
+all_recipes = Recipe.load_all()
+```
+
+Just like food items, recipes are persisted as JSON and managed by the `BaseClass` save/load mechanism. The class-level instance registry keeps all loaded recipes accessible by `id` without re-reading from disk.
+
+## Example recipe: simple omelette
+
+<Accordion title="Python definition" defaultOpen={false}>
+  ```python
+  # Assume food items are already loaded
+  eggs         = Food.load("eggs")           # price=3.00 €/kg, energy=143 kcal/100g, unit=60g
+  cheddar_cheese = Food.load("cheddar_cheese") # price=12.00 €/kg, energy=403 kcal/100g
+  olive_oil    = Food.load("olive_oil")      # price=7.00 €/kg, energy=884 kcal/100g
+
+  omelette = Recipe(
+      id="omelette",
+      prep_time=10,
+      comments="Use medium heat. Fold when just set in the centre.",
+  )
+
+  omelette.add_ingredient(food=eggs,           quantity="2u")  # 120g
+  omelette.add_ingredient(food=cheddar_cheese, quantity=30)    # 30g
+  omelette.add_ingredient(food=olive_oil,      quantity=10)    # 10g
+
+  omelette.save()
+  ```
+</Accordion>
+
+<Accordion title="JSON representation" defaultOpen={false}>
+  ```json
+  {
+    "id": "omelette",
+    "prep_time": 10,
+    "comments": "Use medium heat. Fold when just set in the centre.",
+    "ingredients": [
+      { "food_id": "eggs",           "quantity": "2u" },
+      { "food_id": "cheddar_cheese", "quantity": 30  },
+      { "food_id": "olive_oil",      "quantity": 10  }
+    ]
+  }
+  ```
+</Accordion>
+
+<Accordion title="Calculated statistics" defaultOpen={false}>
+  ```
+  Ingredient breakdown:
+  ┌─────────────────┬────────┬──────────┬──────────┐
+  │ Food item       │ Grams  │ Cost (€) │ Kcal     │
+  ├─────────────────┼────────┼──────────┼──────────┤
+  │ eggs            │  120g  │  €0.36   │  172 kcal│
+  │ cheddar_cheese  │   30g  │  €0.36   │  121 kcal│
+  │ olive_oil       │   10g  │  €0.07   │   88 kcal│
+  ├─────────────────┼────────┼──────────┼──────────┤
+  │ TOTAL           │  160g  │  €0.79   │  381 kcal│
+  └─────────────────┴────────┴──────────┴──────────┘
+  Preparation time: 10 minutes
+  ```
+</Accordion>
+
+## Modifying a recipe
+
+To update a recipe, load it, change the ingredients or metadata, and save again.
+
+```python
+omelette = Recipe.load("omelette")
+
+# Add a new ingredient
+omelette.add_ingredient(food=chives, quantity=5)
+
+# Update preparation time
+omelette.prep_time = 12
+
+# Update the comment
+omelette.comments = "Add fresh chives before folding."
+
+omelette.save()   # overwrites omelette.json
+```
+
+<Warning>
+  Saving a recipe that already exists on disk will overwrite it. The app logs an alert with the previous values before writing. Check your logs if you need to undo a change.
+</Warning>
+
+## Viewing recipe statistics
+
+The `get_stats()` method returns a breakdown of cost and kilocalories, both per ingredient and as totals.
+
+```python
+stats = omelette.get_stats()
+
+print(f"Total cost:  €{stats['total_cost']:.2f}")
+print(f"Total kcal:  {stats['total_kcal']} kcal")
+
+for item in stats["ingredients"]:
+    print(f"  {item['id']:20s}  {item['grams']:5g}g  €{item['cost']:.2f}  {item['kcal']} kcal")
+```
+
+<Tip>
+  Run `get_stats()` after every change to a recipe to verify the totals look correct. This is especially useful when switching between gram-based and unit-based quantities.
+</Tip>

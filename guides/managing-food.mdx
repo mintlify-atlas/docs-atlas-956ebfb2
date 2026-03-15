@@ -1,0 +1,263 @@
+---
+title: Managing food items
+description: Learn how to add, store, load, and update food items in the Recipes & Food Manager.
+---
+
+Food items are the building blocks of everything in the app — recipes, diets, and nutrition statistics all depend on an accurate food database. This guide covers how to create, store, and manage food items.
+
+## Food item properties
+
+Each food item has three core properties:
+
+| Property | Type | Description |
+|---|---|---|
+| `id` | string | Unique name used to reference the item |
+| `price` | float | Cost in €/kg |
+| `energy` | float | Energy content in kcal per 100g |
+
+There is also one optional property:
+
+| Property | Type | Description |
+|---|---|---|
+| `unit` | float | Weight in grams that represents one unit of the food |
+
+## Adding a food item
+
+<Steps>
+  <Step title="Choose a unique ID">
+    The `id` is the name used to look up and reference the food item across recipes and diets. Use lowercase, descriptive names. See the [naming tips](#tips-for-naming-food-items) section below.
+  </Step>
+
+  <Step title="Set price and energy">
+    - **price**: Enter the cost per kilogram in euros (€/kg). If the shop sells by a different unit (e.g. per litre for oils), convert to a per-kg equivalent.
+    - **energy**: Enter the energy content in kilocalories per 100 grams (kcal/100g). This is usually printed on food packaging.
+
+    ```python
+    chicken_breast = Food(
+        id="chicken_breast",
+        price=8.50,    # €/kg
+        energy=165,    # kcal/100g
+    )
+    ```
+  </Step>
+
+  <Step title="Set the unit property (optional)">
+    If the food is naturally portioned by individual units rather than by weight — such as eggs, cans, or slices — set the `unit` property to the weight in grams that one unit represents.
+
+    ```python
+    eggs = Food(
+        id="eggs",
+        price=3.00,    # €/kg equivalent
+        energy=143,    # kcal/100g
+        unit=60,       # one egg weighs ~60g
+    )
+    ```
+
+    With `unit` set, you can specify quantities as `"2u"` in recipes (2 eggs), and the app multiplies the unit weight automatically to calculate price and kcal.
+
+    <Warning>
+      If you try to multiply a food item by units and it has no `unit` property defined, the app will log an alert and fall back to multiplying by 100g. Always set `unit` for foods that are sold or used by the piece.
+    </Warning>
+  </Step>
+
+  <Step title="Save the food item">
+    Call the `save()` method on the food object to persist it as a JSON file in the database directory.
+
+    ```python
+    chicken_breast.save()
+    eggs.save()
+    ```
+  </Step>
+</Steps>
+
+## The unit property in detail
+
+The `unit` property unlocks unit-based quantity specification in recipes. It stores the gram weight of one natural unit of the food.
+
+**When to use it:**
+- Eggs (one egg ≈ 60g)
+- Cans (one can of tuna ≈ 160g drained)
+- Slices of bread (one slice ≈ 30g)
+- Individual sausages, portions, or pieces
+
+**When to leave it unset:**
+- Bulk ingredients measured by weight (flour, rice, chicken breast)
+- Liquids measured in millilitres or grams (oil, milk, broth)
+
+<Tip>
+  Use the `unit` property any time a recipe naturally says "2 eggs" or "1 can" rather than "120g" or "160g". It keeps recipe definitions readable and intuitive.
+</Tip>
+
+## How food data is stored
+
+Food items are persisted as JSON files. The `Food` class inherits from `BaseClass`, which provides built-in `save()` and `load()` methods.
+
+**Save flow:**
+1. The food object is serialised from a Python object to a dictionary.
+2. The dictionary is written to a `.json` file in the database directory.
+
+**Load flow:**
+1. The JSON file is read and parsed into a dictionary.
+2. The dictionary is deserialised back into a `Food` Python object.
+
+The `BaseClass` also keeps track of all in-memory instances as a class-level registry, so you can look up any loaded food item by its `id` without re-reading from disk.
+
+```python
+# Save to disk
+chicken_breast.save()   # writes chicken_breast.json
+
+# Load from disk later
+chicken_breast = Food.load("chicken_breast")
+```
+
+## Loading food items
+
+To read a food item back from the JSON database:
+
+```python
+# Load a single item by id
+eggs = Food.load("eggs")
+
+# Load all food items in the database
+all_foods = Food.load_all()
+```
+
+After loading, the item is also registered in the class-level instance registry and available for use in recipes.
+
+## Common food item examples
+
+<AccordionGroup>
+  <Accordion title="Chicken breast">
+    ```json
+    {
+      "id": "chicken_breast",
+      "price": 8.50,
+      "energy": 165
+    }
+    ```
+
+    ```python
+    chicken_breast = Food(
+        id="chicken_breast",
+        price=8.50,
+        energy=165,
+    )
+    ```
+
+    A staple high-protein ingredient. No `unit` needed — always weighed in grams.
+  </Accordion>
+
+  <Accordion title="Eggs">
+    ```json
+    {
+      "id": "eggs",
+      "price": 3.00,
+      "energy": 143,
+      "unit": 60
+    }
+    ```
+
+    ```python
+    eggs = Food(
+        id="eggs",
+        price=3.00,
+        energy=143,
+        unit=60,       # one egg ≈ 60g
+    )
+    ```
+
+    `unit` is set so recipes can specify `"2u"` (two eggs) instead of `"120g"`.
+  </Accordion>
+
+  <Accordion title="Olive oil">
+    ```json
+    {
+      "id": "olive_oil",
+      "price": 7.00,
+      "energy": 884
+    }
+    ```
+
+    ```python
+    olive_oil = Food(
+        id="olive_oil",
+        price=7.00,
+        energy=884,
+    )
+    ```
+
+    High energy density — pay attention to quantities when calculating kcal.
+  </Accordion>
+
+  <Accordion title="Bread (sliced)">
+    ```json
+    {
+      "id": "bread_sliced",
+      "price": 2.50,
+      "energy": 265,
+      "unit": 30
+    }
+    ```
+
+    ```python
+    bread_sliced = Food(
+        id="bread_sliced",
+        price=2.50,
+        energy=265,
+        unit=30,       # one slice ≈ 30g
+    )
+    ```
+
+    `unit` set to 30g so recipes can say `"2u"` for two slices.
+  </Accordion>
+
+  <Accordion title="Cheddar cheese">
+    ```json
+    {
+      "id": "cheddar_cheese",
+      "price": 12.00,
+      "energy": 403
+    }
+    ```
+
+    ```python
+    cheddar_cheese = Food(
+        id="cheddar_cheese",
+        price=12.00,
+        energy=403,
+    )
+    ```
+
+    Typically used in grams — no `unit` needed.
+  </Accordion>
+</AccordionGroup>
+
+## Updating an existing food item
+
+To overwrite an existing food item, create a new `Food` object with the same `id` and call `save()` again.
+
+```python
+# Original entry
+chicken_breast = Food(id="chicken_breast", price=8.50, energy=165)
+chicken_breast.save()
+
+# Updated price after a shop visit
+chicken_breast = Food(id="chicken_breast", price=9.20, energy=165)
+chicken_breast.save()  # overwrites the existing file
+```
+
+<Warning>
+  When you overwrite a food item that already exists in the database, the app logs an alert including the previous values. This is intentional — it creates an audit trail so you can track price changes over time. Check your logs if you need to recover an old value.
+</Warning>
+
+## Tips for naming food items
+
+<Tip>
+  Consistent naming makes it much easier to search, reuse, and maintain your food database.
+</Tip>
+
+- **Use lowercase with underscores** — `chicken_breast`, not `Chicken Breast` or `ChickenBreast`.
+- **Be specific** — prefer `whole_milk` over `milk`, and `white_rice_dry` over `rice`. Distinguish raw vs cooked where relevant.
+- **Include preparation state if it matters** — `chicken_breast_raw` vs `chicken_breast_cooked` have different energy values.
+- **Use singular form** — `egg`, not `eggs` (though `eggs` works fine too; just be consistent).
+- **Avoid special characters** — stick to letters, numbers, and underscores. The `id` is used as a filename.

@@ -1,0 +1,70 @@
+---
+title: Introduction
+description: Manage your food, recipes, and diet — and stay on top of your nutrition and grocery spending.
+---
+
+# Recipes & Food Manager
+
+Recipes & Food Manager is a Python application that helps you take control of what you eat and what you spend. Define the food products in your kitchen, build recipes from those ingredients, plan your weekly diet, and watch the numbers — calories, nutrients, and costs — add up automatically.
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Get the app running in minutes and create your first food item and recipe.
+  </Card>
+  <Card title="Food items" icon="carrot" href="/concepts/food-items">
+    Learn how food products are defined with price, energy, and nutrition data.
+  </Card>
+  <Card title="Recipes" icon="book-open" href="/concepts/recipes">
+    Combine food items into reusable recipes with preparation times and quantities.
+  </Card>
+  <Card title="Diets" icon="calendar" href="/concepts/diets">
+    Plan day-by-day diets and get a full nutrition and cost summary.
+  </Card>
+</CardGroup>
+
+## Why this app?
+
+Most recipe tools focus only on cooking. This one also tracks the **economics** of what you eat. You'll know:
+
+- How many **kilocalories** you consume per day, week, or month
+- Which **nutrients** you're getting — and which you're missing
+- Exactly **how much you spend** on groceries, broken down by ingredient
+- Which buying patterns cost the most money
+
+## Core features
+
+<CardGroup cols={2}>
+  <Card title="Food database" icon="database">
+    Store each ingredient with its price per kilogram and energy per 100 g. Add unit-based items (e.g. eggs, cans) with a single property.
+  </Card>
+  <Card title="Recipe builder" icon="utensils">
+    Assemble recipes from your food database. Specify quantities in grams or units and record preparation time.
+  </Card>
+  <Card title="Diet planner" icon="calendar-days">
+    Arrange recipes and food items on a calendar-style diet plan and see a complete nutritional and cost summary.
+  </Card>
+  <Card title="Statistics" icon="chart-bar">
+    Visualise spending patterns and nutritional intake to make informed decisions about your diet.
+  </Card>
+  <Card title="JSON persistence" icon="file-code">
+    All data is saved to plain JSON files — portable, human-readable, and easy to back up.
+  </Card>
+  <Card title="YAML configuration" icon="gear">
+    Tune app behaviour through a simple `settings.yaml` file with safe defaults built in.
+  </Card>
+</CardGroup>
+
+## Project status
+
+The app is under active development. Core food and recipe objects are complete. Diet planning and statistics views are on the roadmap.
+
+<Note>
+  Check the [roadmap](/reference/roadmap) for planned features and current progress.
+</Note>
+
+## Requirements
+
+- Python 3.10 or later
+- Dependencies: `numpy`, `customtkinter`, `icecream`, `pyyaml`
+
+No external API keys or database servers are required. Everything runs locally.

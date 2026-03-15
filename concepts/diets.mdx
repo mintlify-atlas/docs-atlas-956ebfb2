@@ -1,0 +1,114 @@
+---
+title: Diets
+description: A Diet is a calendar-based plan composed of Food items and Recipes that provides nutrition totals, cost totals, and ingredient lists across a period.
+---
+
+<Note>
+  Diet planning is on the project roadmap and has not yet been implemented in the current MVP. This page describes the planned concept and how it will build on the existing [Food items](/concepts/food-items) and [Recipes](/concepts/recipes) infrastructure.
+</Note>
+
+A `Diet` is a day-by-day plan that maps meals to either `Food` items or `Recipe` objects. Think of it as a calendar where each slot holds one or more entries from your recipe and food database. Once assembled, the diet can be summarised to show totals for nutrition, cost, and required ingredients.
+
+## What a diet contains
+
+When implemented, a `Diet` object will be composed of:
+
+- **A date range** — the span of days the diet covers (e.g. a single day, a week, or a fortnight).
+- **Daily meal slots** — each day is divided into meals (breakfast, lunch, dinner, snacks), with each slot referencing one or more `Food` items or `Recipe` objects with their quantities.
+- **Comments** — free-text notes inherited from `BaseClass`, such as dietary goals or restrictions.
+
+## What a diet summary provides
+
+The planned `Diet.get_summary()` method will aggregate data across all entries in the plan:
+
+| Summary output | Description |
+|---|---|
+| **Nutrition totals** | Total kcal per day and over the full period, computed by calling `get_stats()` on every referenced recipe and multiplying individual food items by their quantities. |
+| **Cost totals** | Total grocery spend per day and for the full period, using the same multiplication logic as recipes. |
+| **Ingredient list** | A consolidated shopping list of every `Food` item required, with quantities summed across all recipes and direct entries. |
+
+## How diet planning will work
+
+The `Diet` object will reuse the same multiplication and aggregation mechanics already established by `Food` and `Recipe`:
+
+```python
+# Conceptual — not yet implemented
+from diet import Diet
+
+weekly_plan = Diet(
+    id="week_01",
+    entries=[
+        # Monday
+        {"day": "mon", "meal": "breakfast", "item": scrambled_eggs},
+        {"day": "mon", "meal": "lunch",     "item": chicken_bowl},
+        {"day": "mon", "meal": "dinner",    "item": pasta_primavera},
+
+        # Tuesday
+        {"day": "tue", "meal": "breakfast", "item": oat_porridge},
+        # ...
+    ],
+)
+
+summary = weekly_plan.get_summary()
+print(f"Weekly cost:        {summary.price:.2f} €")
+print(f"Average daily kcal: {summary.avg_kcal_per_day:.0f} kcal")
+print(f"Shopping list:      {summary.ingredients}")
+```
+
+## Planned JSON storage
+
+Diets will be stored in the same JSON database pattern as food items and recipes, referencing entries by their `id`:
+
+```json
+{
+  "id": "week_01",
+  "comments": "High-protein week",
+  "entries": [
+    { "day": "mon", "meal": "breakfast", "recipe": "scrambled_eggs" },
+    { "day": "mon", "meal": "lunch",     "recipe": "chicken_bowl" },
+    { "day": "mon", "meal": "dinner",    "recipe": "pasta_primavera" },
+    { "day": "tue", "meal": "breakfast", "food": "oat_flakes", "quantity": 80 }
+  ]
+}
+```
+
+## Using the existing infrastructure today
+
+While the `Diet` class is not yet available, you can approximate diet-level analysis manually using the existing tools:
+
+<Columns cols={2}>
+  <Card title="Aggregate recipes by hand" icon="sigma">
+    Call `get_stats()` on each recipe you plan to eat in a day and sum the returned price and kcal values yourself.
+  </Card>
+  <Card title="Build a shopping list from recipes" icon="list">
+    Inspect the `ingredients` list of each recipe you plan to cook this week and consolidate quantities per food item.
+  </Card>
+</Columns>
+
+## Roadmap status
+
+<AccordionGroup>
+  <Accordion title="What is currently implemented?">
+    The MVP includes fully functional `Food` and `Recipe` objects with JSON persistence and statistical aggregation. These are the building blocks that the diet planner will depend on.
+  </Accordion>
+  <Accordion title="What is planned for the diet feature?">
+    The roadmap includes:
+    - A `Diet` class with a calendar-based structure.
+    - A summary method that returns nutrition totals, cost totals, and a consolidated ingredient list.
+    - JSON storage for diet plans using the same load/save pattern as food items and recipes.
+  </Accordion>
+  <Accordion title="When will diet planning be available?">
+    Diet planning is listed in the FUTURE section of the roadmap. There is no scheduled release date. Contributions and feedback are welcome.
+  </Accordion>
+</AccordionGroup>
+
+## Related concepts
+
+<Columns cols={2}>
+  <Card title="Food items" icon="wheat" href="/concepts/food-items">
+    The foundational data model that diets and recipes are built on.
+  </Card>
+  <Card title="Recipes" icon="book-open" href="/concepts/recipes">
+    Learn how Food items are grouped into recipes that diets will reference.
+  </Card>
+</Columns>

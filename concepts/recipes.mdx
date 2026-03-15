@@ -1,0 +1,168 @@
+---
+title: Recipes
+description: A Recipe groups Food items with their quantities to model a complete dish and aggregate total cost and nutritional statistics.
+---
+
+A `Recipe` object represents a complete dish. It bundles a set of [Food items](/concepts/food-items) with their respective quantities and exposes a method that aggregates cost and nutritional statistics across all its ingredients.
+
+## Properties
+
+<ParamField path="id" type="string" required>
+  Unique name that identifies the recipe. Used as the primary key in the JSON database.
+</ParamField>
+
+<ParamField path="ingredients" type="object[]" required>
+  Ordered list of `{ food, quantity }` pairs. Each entry references a `Food` object and a quantity expressed either in grams or in units (if the food has a `unit` property).
+</ParamField>
+
+<ParamField path="time" type="float">
+  Estimated preparation time in minutes.
+</ParamField>
+
+<ParamField path="comments" type="string">
+  Free-text notes about the recipe — cooking tips, sourcing notes, or serving suggestions. Inherited from `BaseClass`.
+</ParamField>
+
+## Specifying ingredient quantities
+
+Quantities can be expressed in two ways depending on whether the `Food` object has a `unit` property.
+
+<Tabs>
+  <Tab title="Grams">
+```python
+# 200 g of chicken breast, 100 g of brown rice
+recipe = Recipe(
+    id="chicken_and_rice",
+    ingredients=[
+        {"food": chicken_breast, "quantity": 200},  # grams
+        {"food": brown_rice,     "quantity": 100},  # grams
+    ],
+    time=25,
+)
+```
+  </Tab>
+  <Tab title="Units">
+```python
+# 2 eggs (egg.unit = 60, so 2u = 120 g)
+recipe = Recipe(
+    id="scrambled_eggs",
+    ingredients=[
+        {"food": egg,    "quantity": "2u"},
+        {"food": butter, "quantity": 10},   # grams — no unit property
+    ],
+    time=5,
+)
+```
+  </Tab>
+</Tabs>
+
+<Note>
+  Unit notation (e.g. `"2u"`) is only valid for `Food` objects that have a `unit` property set. For foods without it, always specify the quantity in grams. See [Food items — unit-based multiplication](/concepts/food-items#unit-based-multiplication) for details.
+</Note>
+
+## Calculating statistics
+
+Call the recipe's statistics method to aggregate price and energy across all ingredients. The method iterates over each `{ food, quantity }` pair, multiplies the quantity by the `Food` object, and sums the results.
+
+```python
+stats = recipe.get_stats()
+
+print(f"Total cost:   {stats.price:.2f} €")
+print(f"Total energy: {stats.kcal:.0f} kcal")
+```
+
+Under the hood, the calculation is equivalent to:
+
+```python
+total_price = sum(quantity_i * food_i.price_per_gram for each ingredient)
+total_kcal  = sum(quantity_i * food_i.energy_per_gram for each ingredient)
+```
+
+When a quantity is expressed in unit notation, the system converts it to grams using the food's `unit` property before applying the formula.
+
+## Code example
+
+<Tabs>
+  <Tab title="Python">
+```python
+from food import Food
+from recipe import Recipe
+
+# Food items
+chicken_breast = Food(id="chicken_breast", price=8.50, energy=165)
+brown_rice      = Food(id="brown_rice",     price=1.80, energy=362)
+olive_oil       = Food(id="olive_oil",      price=5.00, energy=884)
+
+# Recipe
+chicken_bowl = Recipe(
+    id="chicken_bowl",
+    ingredients=[
+        {"food": chicken_breast, "quantity": 200},  # g
+        {"food": brown_rice,     "quantity": 150},  # g
+        {"food": olive_oil,      "quantity": 15},   # g
+    ],
+    time=30,
+    comments="Cook rice separately. Sear chicken in olive oil.",
+)
+
+stats = chicken_bowl.get_stats()
+print(f"{stats.price:.2f} €  |  {stats.kcal:.0f} kcal")
+# 2.11 €  |  960 kcal
+```
+  </Tab>
+  <Tab title="JSON">
+```json
+{
+  "id": "chicken_bowl",
+  "time": 30,
+  "comments": "Cook rice separately. Sear chicken in olive oil.",
+  "ingredients": [
+    { "food": "chicken_breast", "quantity": 200 },
+    { "food": "brown_rice",     "quantity": 150 },
+    { "food": "olive_oil",      "quantity": 15  }
+  ]
+}
+```
+  </Tab>
+</Tabs>
+
+## Storage format
+
+Recipes are persisted as JSON alongside the food database. Each recipe stores the `id` of each referenced `Food` item rather than embedding the full food object. When loading a recipe from disk, the application resolves each food `id` back to the corresponding `Food` instance from the food store.
+
+<Tip>
+  Keep food `id` values stable. Renaming a food item after recipes have been saved will break the ingredient references in those recipes.
+</Tip>
+
+## How recipes relate to food items
+
+Recipes depend on `Food` objects at runtime but reference them by `id` in storage. This separation means:
+
+- A single `Food` item can appear in many recipes without duplicating its nutritional data.
+- Updating a food item's price or energy value automatically affects the statistics of every recipe that uses it.
+- Deleting a food item that is still referenced by a recipe will cause a resolution error when that recipe is loaded.
+
+## FAQs
+
+<AccordionGroup>
+  <Accordion title="Can a recipe reference another recipe as an ingredient?">
+    Not in the current implementation. The MVP supports `Food` objects as ingredients only. Nested recipes (sub-recipes) are not yet in scope.
+  </Accordion>
+  <Accordion title="How are statistics affected if a food item is missing from the database?">
+    If the application cannot resolve a food `id` at load time, the ingredient cannot be multiplied and statistics will be incomplete. Always ensure all referenced food items are present in the database before computing recipe stats.
+  </Accordion>
+  <Accordion title="Is preparation time included in nutritional statistics?">
+    No. The `time` property is informational only and has no effect on cost or caloric calculations.
+  </Accordion>
+</AccordionGroup>
+
+## Related concepts
+
+<Columns cols={2}>
+  <Card title="Food items" icon="wheat" href="/concepts/food-items">
+    Understand the Food object model that recipes are built from.
+  </Card>
+  <Card title="Diets" icon="calendar" href="/concepts/diets">
+    See how recipes will be composed into day-by-day diet plans.
+  </Card>
+</Columns>

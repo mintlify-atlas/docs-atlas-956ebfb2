@@ -1,80 +1,177 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quickstart
+description: Install the Recipes & Food Manager and create your first food item and recipe in minutes.
 ---
 
-## Get started in three steps
+Recipes & Food Manager is a Python desktop app for tracking food items, building recipes, and analysing the cost and nutritional content of what you eat. This guide gets you from zero to a running app with your first recipe.
 
-Get your documentation site running locally and make your first customization.
+## Prerequisites
 
-### Step 1: Set up your local environment
+- Python 3.10 or higher
+- `pip` (bundled with Python 3.10+)
+- Git
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/your-org/recipes-food-manager.git
+    cd recipes-food-manager
+    ```
+  </Step>
 
-### Step 2: Deploy your changes
+  <Step title="Install dependencies">
+    The app depends on four packages. Install them all at once:
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    <CodeGroup>
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    ```bash pip
+    pip install numpy customtkinter icecream pyyaml
+    ```
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    ```bash pip with requirements file
+    pip install -r requirements.txt
+    ```
 
-### Step 3: Go live
+    </CodeGroup>
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+    | Package | Purpose |
+    |---|---|
+    | `numpy` | Numerical operations used across `functions.py` and `constants.py` |
+    | `customtkinter` | GUI framework for the desktop interface |
+    | `icecream` | Debug-friendly value inspection (used in `settings.py`) |
+    | `pyyaml` | Reads `src/settings.yaml` to load your user configuration |
 
-## Next steps
+    <Note>
+      A virtual environment is recommended to avoid conflicts with other projects.
 
-Now that you have your docs running, explore these key features:
+      ```bash
+      python -m venv .venv
+      source .venv/bin/activate   # macOS / Linux
+      .venv\Scripts\activate      # Windows
+      pip install numpy customtkinter icecream pyyaml
+      ```
+    </Note>
+  </Step>
+
+  <Step title="Review settings (optional)">
+    Before running the app, you can inspect or adjust `src/settings.yaml`. The file ships with safe defaults:
+
+    ```yaml src/settings.yaml
+    template:
+      property: 0    # int
+    property: 1
+    ```
+
+    Settings are merged with the built-in defaults defined in `src/settings.py`, so any key you omit falls back to its default value automatically. You do not need to change anything here to get started.
+
+    <Tip>
+      The `merge_dicts` function in `src/settings.py` performs a deep merge, so you can override only the keys you care about — you never need to copy the entire default structure into your `settings.yaml`.
+    </Tip>
+  </Step>
+
+  <Step title="Run the app">
+    Launch the application from the project root:
+
+    ```bash
+    python src/main.py
+    ```
+
+    `main.py` bootstraps the program by importing the three core modules:
+
+    ```python src/main.py
+    # General modules
+    import numpy as np
+    from icecream import ic
+    import customtkinter as ctk
+
+    # My modules
+    from functions import *
+    import utils
+    import constants
+    ```
+
+    - `functions` — business logic for food and recipe operations; imports all constants via `from constants import *`
+    - `utils` — small utility helpers used internally by the main functions (`src/utils/__init__.py`)
+    - `constants` — typed constants derived from your `settings.yaml` values
+
+    The GUI window should open. If you see a `ModuleNotFoundError`, confirm all four pip packages were installed in the active Python environment.
+
+    <Warning>
+      Run the command from the project root directory, not from inside `src/`. The settings loader in `src/settings.py` opens `src/settings.yaml` using a path relative to the working directory.
+    </Warning>
+  </Step>
+
+  <Step title="Create your first food item">
+    A **Food** object represents a single ingredient. Each food item requires three properties:
+
+    | Property | Type | Description |
+    |---|---|---|
+    | `id` | string | Unique name that identifies this ingredient (e.g. `"chicken_breast"`) |
+    | `price` | float | Cost in **€/kg** |
+    | `energy` | float | Energy content in **kcal per 100 g** |
+
+    For example, to represent chicken breast:
+
+    ```python
+    food = Food(
+        id="chicken_breast",
+        price=6.50,    # €/kg
+        energy=165.0,  # kcal/100g
+    )
+    ```
+
+    Once created, you can multiply a Food object by a gram quantity to calculate the proportional cost and calorie contribution for that portion:
+
+    ```python
+    # Cost and energy for 250 g of chicken breast
+    cost, kcal = food * 250
+    ```
+
+    <Tip>
+      You can add an optional `unit` property to a food item (for example, one egg weighing 60 g). When set, the app lets you scale by unit count using a `"{n}u"` string instead of raw grams — useful for items you naturally count rather than weigh.
+    </Tip>
+
+    Food items are saved to a JSON database, so you only need to create each ingredient once.
+  </Step>
+
+  <Step title="Create your first recipe">
+    A **Recipe** groups food items with their quantities and tracks preparation time. A recipe needs:
+
+    - A unique `name` / `id`
+    - A list of `(Food, grams)` pairs
+    - An optional preparation `time` (minutes) and free-text `comments`
+
+    ```python
+    recipe = Recipe(
+        name="grilled_chicken_salad",
+        ingredients=[
+            (chicken_breast, 200),   # 200 g
+            (romaine_lettuce, 100),  # 100 g
+            (olive_oil, 15),         # 15 g
+        ],
+        time=20,  # minutes
+        comments="Season with salt, pepper, and lemon juice.",
+    )
+    ```
+
+    Call the recipe's statistics method to get total cost and energy across all its ingredients:
+
+    ```python
+    stats = recipe.get_stats()
+    # Returns aggregated price (€) and total energy (kcal)
+    ```
+
+    Like food items, recipes are persisted to a JSON file and are available across sessions.
+  </Step>
+</Steps>
+
+## What to explore next
 
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Architecture" icon="sitemap" href="/reference/architecture">
+    Understand how the Food, Recipe, and BaseClass objects relate to each other and how data flows through the app.
+  </Card>
+  <Card title="Roadmap" icon="map" href="/reference/roadmap">
+    See planned features including diet planning, logging, and nutrition statistics.
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

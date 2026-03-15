@@ -1,0 +1,178 @@
+---
+title: Architecture
+description: Overview of the Recipes & Food Manager module structure, class hierarchy, and data flow.
+---
+
+The application is structured around a small set of Python classes that model food items and recipes, backed by JSON file storage. All business logic flows through a straightforward load → operate → save cycle.
+
+## Main flow
+
+```mermaid
+flowchart LR
+    A[JSON databases] -->|load| B[Python objects]
+    B -->|operate| C[Computed stats]
+    C -->|save| D[JSON databases]
+```
+
+1. **Load** — Deserialize food and recipe data from JSON files into Python objects.
+2. **Operate** — Perform calculations: multiply food quantities, aggregate recipe statistics, plan diets.
+3. **Save** — Serialize modified objects back to `.json` or `.yaml` files on disk.
+
+## Module structure
+
+<Tree>
+  <Tree.Folder name="src" defaultOpen>
+    <Tree.File name="main.py" />
+    <Tree.File name="functions.py" />
+    <Tree.File name="constants.py" />
+    <Tree.File name="settings.py" />
+    <Tree.File name="settings.yaml" />
+    <Tree.Folder name="utils">
+      <Tree.File name="(utility helpers)" />
+    </Tree.Folder>
+  </Tree.Folder>
+</Tree>
+
+| Module | Role |
+|---|---|
+| `main.py` | Entry point — orchestrates load, operate, and save |
+| `functions.py` | Core business logic and helper functions |
+| `constants.py` | Typed constants derived from the settings system |
+| `settings.py` | Settings loader and `merge_dicts` implementation |
+| `utils/` | Low-level utility helpers shared across modules |
+
+## Class hierarchy
+
+```mermaid
+classDiagram
+    BaseClass <|-- Food
+    BaseClass <|-- Recipe
+
+    class BaseClass {
+        +dict extra_properties
+        +classmethod registry()
+        +save(path)
+        +load(source)
+    }
+
+    class Food {
+        +str id
+        +float price
+        +float energy
+        +float unit
+        +__mul__(quantity)
+    }
+
+    class Recipe {
+        +str id
+        +list foods
+        +int preparation_time
+        +str comments
+        +stats()
+    }
+```
+
+## BaseClass
+
+`BaseClass` is the parent class that all data objects inherit from. It provides shared persistence, registry, and logging behaviour.
+
+<AccordionGroup>
+  <Accordion title="Extra properties">
+    `BaseClass` allows objects to carry arbitrary extra properties — such as comments, tags, or metadata — without requiring schema changes. These are stored alongside the primary fields when serialized.
+  </Accordion>
+
+  <Accordion title="Instance registry">
+    `BaseClass` maintains a registry of all instances as a class method. This makes it possible to look up any loaded object by its identifier without re-reading files.
+  </Accordion>
+
+  <Accordion title="save() method">
+    Serializes the object to a dict and writes it to a `.yaml` or `.json` file at a given path. The output format is determined by the file extension.
+
+    ```python
+    food.save("data/foods/chicken_breast.json")
+    ```
+  </Accordion>
+
+  <Accordion title="load() method">
+    Deserializes an object from a dict or from a file path. Used to reconstruct objects after reading from disk.
+
+    ```python
+    food = Food.load("data/foods/chicken_breast.json")
+    ```
+  </Accordion>
+
+  <Accordion title="Overwrite logging">
+    If a `save()` call would overwrite an already-registered object, `BaseClass` logs an alert including the previous value. This guards against accidental data loss during a session.
+  </Accordion>
+</AccordionGroup>
+
+## Food class
+
+`Food` inherits from `BaseClass` and represents a single food ingredient with nutritional and economic properties.
+
+### Properties
+
+<ResponseField name="id" type="string" required>
+  Unique name identifying the food item (e.g. `"chicken_breast"`, `"eggs"`). Used as the key in the instance registry.
+</ResponseField>
+
+<ResponseField name="price" type="float" required>
+  Price in euros per kilogram (€/kg).
+</ResponseField>
+
+<ResponseField name="energy" type="float" required>
+  Energy content in kilocalories per 100 grams (kcal/100g).
+</ResponseField>
+
+<ResponseField name="unit" type="float">
+  Optional. Grams per discrete unit (e.g. `60.0` for one egg weighing 60 g). When set, enables unit-based multiplication.
+</ResponseField>
+
+### Multiplication operator
+
+The `*` operator calculates cost and energy for a given quantity of a food:
+
+```python
+# Multiply by grams
+result = 200 * chicken_breast  # 200g of chicken breast
+# returns: { "price": ..., "energy": ... }
+
+# Multiply by units (requires unit property)
+result = "3u" * eggs  # 3 eggs
+# each egg has unit=60g, so this is equivalent to 180g
+```
+
+<Warning>
+  Multiplying a `Food` object by a unit string (e.g. `"3u"`) when the object has no `unit` property defined will log an alert and fall back to multiplying by 100 g per unit.
+</Warning>
+
+## Recipe class
+
+`Recipe` inherits from `BaseClass` and represents a named collection of food items with quantities.
+
+### Properties
+
+<ResponseField name="id" type="string" required>
+  The recipe name and unique identifier (e.g. `"scrambled_eggs"`).
+</ResponseField>
+
+<ResponseField name="foods" type="array" required>
+  A list of `(Food, quantity)` pairs. Each entry links a `Food` object to the amount used in this recipe.
+</ResponseField>
+
+<ResponseField name="preparation_time" type="integer" required>
+  Preparation time in minutes.
+</ResponseField>
+
+<ResponseField name="comments" type="string">
+  Optional free-text notes about the recipe (sourced, variations, tips).
+</ResponseField>
+
+### stats() method
+
+Aggregates totals across all food components in the recipe by applying each food's multiplication operator to its quantity, then summing the results:
+
+```python
+summary = recipe.stats()
+# returns: { "total_price": ..., "total_energy": ... }
+```

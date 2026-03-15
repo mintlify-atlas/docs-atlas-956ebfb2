@@ -1,0 +1,30 @@
+---
+title: Changelog
+description: A developer log tracking progress across working sessions on the Recipes & Food Manager project.
+---
+
+This log records what was done in each working session. Its purpose is to give context when returning to the project after a gap — a summary of what was built, what decisions were made, and what remains.
+
+<Update label="2024-09-19" description="Session 2" tags={["Feature"]}>
+  ## Recipe class and food-recipe integration
+
+  Built the `Recipe` class on top of the existing `Food` foundation. A recipe holds a name/id, a list of `(Food, quantity)` pairs, a preparation time, and optional comments.
+
+  Implemented the `stats()` method on `Recipe`, which iterates over its food components, applies each food's multiplication operator to the specified quantity, and aggregates the results into totals (price and energy).
+
+  Validated the end-to-end flow: load food objects from JSON, assemble a recipe, call `stats()`, and inspect the output.
+
+  **What's left:** Populate the food database with real items. Wire up a CLI interface that presents recipe statistics and cost breakdowns to the user.
+</Update>
+
+<Update label="2024-09-19" description="Session 1" tags={["Setup", "Feature"]}>
+  ## Initial project setup and Food class
+
+  Set up the project structure: `src/` for application code, `data/` for JSON storage, `docs/` for internal notes. Added `settings.py` with a `merge_dicts`-based configuration system so user settings in `settings.yaml` override typed defaults without requiring a full copy of every key.
+
+  Implemented the `Food` class inheriting from `BaseClass`. Food stores an `id`, `price` (€/kg), and `energy` (kcal/100g), with an optional `unit` field for discrete-unit foods. Added the `*` operator so that multiplying grams by a `Food` object returns cost and energy for that quantity.
+
+  Implemented `BaseClass` persistence: `save()` serializes an object to `.json` or `.yaml`, and `load()` reconstructs it. The class-level registry tracks all loaded instances. Overwrite detection logs the previous value before replacing it.
+
+  **What's left:** Build the `Recipe` class to group foods with quantities and compute aggregate statistics.
+</Update>

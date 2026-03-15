@@ -1,0 +1,146 @@
+---
+title: Data model
+description: How Food and Recipe objects are stored on disk as JSON files, including schema and examples.
+---
+
+All application data is persisted as plain JSON files — no external database or server is required. Each food item and recipe is stored as a single JSON object in its own file.
+
+## Storage format
+
+- **Format:** Plain `.json` files (human-readable, version-control friendly).
+- **No external dependencies:** No database engine, no migrations, no connection strings.
+- **Direct editing:** Files can be read and edited with any text editor.
+
+## File organisation
+
+<Tree>
+  <Tree.Folder name="data" defaultOpen>
+    <Tree.Folder name="foods" defaultOpen>
+      <Tree.File name="chicken_breast.json" />
+      <Tree.File name="eggs.json" />
+      <Tree.File name="olive_oil.json" />
+    </Tree.Folder>
+    <Tree.Folder name="recipes" defaultOpen>
+      <Tree.File name="scrambled_eggs.json" />
+      <Tree.File name="grilled_chicken.json" />
+    </Tree.Folder>
+  </Tree.Folder>
+</Tree>
+
+## Food item schema
+
+<ResponseField name="id" type="string" required>
+  Unique identifier and canonical name for the food item. Used as a reference key in recipes.
+</ResponseField>
+
+<ResponseField name="price" type="float" required>
+  Price in euros per kilogram (€/kg). Used to calculate ingredient cost in recipes.
+</ResponseField>
+
+<ResponseField name="energy" type="float" required>
+  Energy content in kilocalories per 100 grams (kcal/100g). Used to calculate nutritional totals.
+</ResponseField>
+
+<ResponseField name="unit" type="float | null">
+  Grams per discrete unit. Set this when a food is naturally counted in units rather than weighed (e.g. one egg = 60 g). When `null` or absent, the food is quantity-only.
+</ResponseField>
+
+### Food examples
+
+<CodeGroup>
+
+```json chicken_breast.json
+{
+  "id": "chicken_breast",
+  "price": 6.50,
+  "energy": 165.0,
+  "unit": null
+}
+```
+
+```json eggs.json
+{
+  "id": "eggs",
+  "price": 3.20,
+  "energy": 155.0,
+  "unit": 60.0
+}
+```
+
+</CodeGroup>
+
+<Note>
+  The `unit` field for eggs is `60.0`, meaning one egg is assumed to weigh 60 g. This enables multiplying by `"3u"` in a recipe instead of specifying 180 g directly.
+</Note>
+
+## Recipe schema
+
+<ResponseField name="id" type="string" required>
+  Unique recipe name and identifier (e.g. `"scrambled_eggs"`).
+</ResponseField>
+
+<ResponseField name="foods" type="array" required>
+  List of food references with quantities.
+
+  <Expandable title="foods item properties">
+    <ResponseField name="food_id" type="string" required>
+      The `id` of the `Food` object this entry refers to.
+    </ResponseField>
+    <ResponseField name="quantity" type="number | string" required>
+      Amount of the food to use. Either a number (grams) or a unit string like `"3u"` for foods with a `unit` property.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="preparation_time" type="integer" required>
+  How long the recipe takes to prepare, in minutes.
+</ResponseField>
+
+<ResponseField name="comments" type="string | null">
+  Optional free-text notes: preparation tips, variations, sources.
+</ResponseField>
+
+### Recipe example
+
+```json scrambled_eggs.json
+{
+  "id": "scrambled_eggs",
+  "foods": [
+    { "food_id": "eggs", "quantity": "3u" },
+    { "food_id": "olive_oil", "quantity": 10 }
+  ],
+  "preparation_time": 10,
+  "comments": "Whisk eggs before adding to the pan. Low heat for creamier texture."
+}
+```
+
+## Backing up your data
+
+Because all data is stored as plain JSON files, backups are straightforward:
+
+<AccordionGroup>
+  <Accordion title="Copy the data directory">
+    ```bash
+    cp -r data/ data_backup_$(date +%Y%m%d)/
+    ```
+  </Accordion>
+
+  <Accordion title="Use version control">
+    Commit the `data/` directory to your Git repository. Each commit becomes a timestamped snapshot you can restore at any time.
+
+    ```bash
+    git add data/
+    git commit -m "snapshot: food and recipe data $(date +%Y-%m-%d)"
+    ```
+  </Accordion>
+
+  <Accordion title="Archive to a zip file">
+    ```bash
+    zip -r data_backup.zip data/
+    ```
+  </Accordion>
+</AccordionGroup>
+
+<Tip>
+  Keep your `data/` directory under version control from the start. JSON diffs are human-readable, so you can see exactly what changed between sessions.
+</Tip>

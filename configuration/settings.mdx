@@ -1,0 +1,154 @@
+---
+title: Settings
+description: How to configure the Recipes & Food Manager using settings.yaml and the settings system.
+---
+
+The settings system lets you control application behavior through a YAML file. User-defined values in `src/settings.yaml` are deeply merged with the built-in defaults defined in `src/settings.py`, so you only need to include the keys you want to override.
+
+## Settings file location
+
+User settings live at `src/settings.yaml`. This file is loaded at startup and merged with `default_settings` from `src/settings.py`.
+
+```yaml src/settings.yaml
+template:
+  property: 0    # int
+property: 1
+```
+
+## Default settings
+
+The `default_settings` dict in `src/settings.py` defines every key the application depends on. Any key absent from `settings.yaml` falls back to its default here.
+
+```python src/settings.py
+default_settings = {
+    "template": {
+        "property": 40,
+    },
+    "property": 1
+}
+```
+
+## How merging works
+
+The `merge_dicts` function performs a deep merge of the default and user settings dictionaries. It recurses into nested dicts, so each branch of keys is present in the result — you only need to specify the keys you want to change.
+
+```python
+def merge_dicts(default: dict, overrider: dict) -> dict:
+    """Merge two dictionaries, ensuring each child key is also merged.
+    So each branch of keys is present in the return."""
+    if not isinstance(default, dict) or not isinstance(overrider, dict):
+        if isinstance(default, dict):
+            return default
+        elif isinstance(overrider, dict):
+            return overrider
+        else:
+            return overrider
+    return_dict: dict = default | overrider
+    for k, v in default.items():
+        if isinstance(v, dict):
+            if overrider.get(k) is None:
+                overrider[k] = {}
+            return_dict[k] = merge_dicts(default[k], overrider[k])
+    return return_dict
+```
+
+**Merge rules:**
+- If a key exists in `settings.yaml`, the user value wins.
+- If a key is missing from `settings.yaml`, the default value is used.
+- Nested dicts are merged recursively — removing a nested key from `settings.yaml` does not delete it, it reverts to the default.
+
+<Note>
+  You never need to copy the entire default settings into `settings.yaml`. Only add the keys you want to change.
+</Note>
+
+## Available settings
+
+<ParamField path="template.property" type="number" default="40">
+  A nested integer setting under the `template` group. Controls a template-level property. The user-facing default in `settings.yaml` is `0`, which overrides the code default of `40`.
+</ParamField>
+
+<ParamField path="property" type="number" default="1">
+  A top-level integer setting. Defaults to `1` in both `settings.yaml` and the code defaults.
+</ParamField>
+
+## How constants are derived from settings
+
+After merging, the final `SETTINGS` dict is imported in `src/constants.py` to produce typed constants used throughout the application. Types are explicitly cast to avoid runtime errors from YAML's loose typing.
+
+```python src/constants.py
+from settings import SETTINGS
+
+# Typed constants derived from settings
+TEMPLATE_PROPERTY: int = int( SETTINGS["template"]["property"] )
+
+PROPERTY: int = int( SETTINGS["property"] )
+
+DERIVATE_PROPERTY: float = float(PROPERTY) / 1000  # derived value
+```
+
+The pattern is:
+1. Read the raw value from `SETTINGS` by key path.
+2. Cast it to the expected Python type (`int`, `float`, etc.).
+3. Optionally derive secondary constants from primary ones.
+
+## Accessing settings in your code
+
+The merged `SETTINGS` constant is importable from anywhere in the project:
+
+```python
+from settings import SETTINGS
+
+# Access a top-level key
+value = SETTINGS["property"]
+
+# Access a nested key
+nested = SETTINGS["template"]["property"]
+```
+
+<Tip>
+  Prefer importing named constants from `constants.py` rather than reading from `SETTINGS` directly. Constants are type-safe and give your IDE better autocomplete support.
+</Tip>
+
+## Adding your own settings
+
+<Steps>
+  <Step title="Add a default value in settings.py">
+    Add the new key to `default_settings` in `src/settings.py`. This ensures the application works even if the user has not set the value in their `settings.yaml`.
+
+    ```python
+    default_settings = {
+        "template": {
+            "property": 40,
+        },
+        "property": 1,
+        "my_new_setting": 100,  # add your new key here
+    }
+    ```
+  </Step>
+
+  <Step title="Override it in settings.yaml (optional)">
+    If you want a non-default value, add it to `src/settings.yaml`:
+
+    ```yaml
+    my_new_setting: 250
+    ```
+  </Step>
+
+  <Step title="Create a typed constant in constants.py">
+    Add a typed constant in `src/constants.py` so the rest of the codebase uses a safe, predictable value:
+
+    ```python
+    MY_NEW_SETTING: int = int( SETTINGS["my_new_setting"] )
+    ```
+  </Step>
+
+  <Step title="Import the constant where needed">
+    ```python
+    from constants import MY_NEW_SETTING
+    ```
+  </Step>
+</Steps>
+
+<Warning>
+  Always add a key to `default_settings` before using it in constants. If a key is missing from both the user file and the defaults, `SETTINGS` will raise a `KeyError` at startup.
+</Warning>

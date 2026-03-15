@@ -1,0 +1,144 @@
+---
+title: Food items
+description: A Food object represents a single ingredient with nutritional and cost data, and supports quantity calculations by grams or units.
+---
+
+A `Food` object is the foundational data model in the Recipes & Food Manager. It represents a single ingredient and stores enough information to calculate both the cost and caloric contribution of any quantity of that ingredient.
+
+## Properties
+
+<ParamField path="id" type="string" required>
+  Unique name that identifies the food item. Used as the primary key when loading and saving data. Two food objects cannot share the same `id`; if an existing item is overwritten, an alert is logged with the previous value.
+</ParamField>
+
+<ParamField path="price" type="float" required>
+  Cost of the ingredient in euros per kilogram (€/kg).
+</ParamField>
+
+<ParamField path="energy" type="float" required>
+  Caloric content of the ingredient in kilocalories per 100 grams (kcal/100g).
+</ParamField>
+
+<ParamField path="unit" type="float">
+  Optional. When present, defines how many grams one unit of this ingredient represents (e.g. `1` egg = `60` grams). Setting this property enables unit-based quantity notation (e.g. `"2u"`) in addition to gram-based quantities. See [Unit-based multiplication](#unit-based-multiplication) below.
+</ParamField>
+
+## Multiplying a Food object
+
+To compute the price and kilocalories for a given quantity, you multiply a number of grams by the `Food` object. The result is a pair of values: total cost in euros and total energy in kcal.
+
+```python
+# 250 grams of chicken breast
+price, kcal = 250 * chicken_breast
+
+# 500 grams of rolled oats
+price, kcal = 500 * rolled_oats
+```
+
+Internally, the multiplication scales the per-kg price and per-100g energy to the given gram amount:
+
+```python
+total_price = grams * (price_per_kg / 1000)   # €
+total_kcal  = grams * (energy_per_100g / 100)  # kcal
+```
+
+## Unit-based multiplication
+
+Some ingredients are more naturally measured in discrete units than in grams — eggs, slices of bread, or pieces of fruit, for example. When a `Food` object has a `unit` property, you can multiply using a unit string instead of a raw gram value.
+
+The `unit` property stores how many grams one unit represents. The multiplication converts the unit count to grams before applying the standard formula:
+
+```python
+# Define an egg with unit = 60 (one egg weighs 60 g)
+egg = Food(id="egg", price=2.40, energy=155, unit=60)
+
+# Multiply by 3 units
+price, kcal = egg * "3u"   # equivalent to egg * 180g
+```
+
+<Warning>
+  Multiplying a `Food` object that has no `unit` property using unit notation (e.g. `"2u"`) is not valid. The system logs an alert and falls back to multiplying by 100 grams per unit as a safety measure. Always set the `unit` property before using unit-based quantities.
+</Warning>
+
+## Code example
+
+<Tabs>
+  <Tab title="Python">
+```python
+from food import Food
+
+# A food item measured in grams
+chicken_breast = Food(
+    id="chicken_breast",
+    price=8.50,    # €/kg
+    energy=165,    # kcal/100g
+)
+
+# A food item measured in units (one egg ≈ 60 g)
+egg = Food(
+    id="egg",
+    price=2.40,    # €/kg
+    energy=155,    # kcal/100g
+    unit=60,       # grams per unit
+)
+
+# Gram-based multiplication
+price, kcal = 200 * chicken_breast
+print(f"{price:.2f} € — {kcal:.0f} kcal")  # 1.70 € — 330 kcal
+
+# Unit-based multiplication
+price, kcal = egg * "2u"
+print(f"{price:.2f} € — {kcal:.0f} kcal")  # 0.29 € — 186 kcal
+```
+  </Tab>
+  <Tab title="JSON">
+```json
+[
+  {
+    "id": "chicken_breast",
+    "price": 8.50,
+    "energy": 165
+  },
+  {
+    "id": "egg",
+    "price": 2.40,
+    "energy": 155,
+    "unit": 60
+  }
+]
+```
+  </Tab>
+</Tabs>
+
+## Storage format
+
+Food items are persisted as JSON. The application loads all food items from the database on startup and saves them back after any changes. Each food item is stored as a JSON object; the `unit` field is omitted when not set.
+
+<Tip>
+  The `id` field doubles as the lookup key. Keep it lowercase, hyphen-separated, and descriptive (e.g. `"whole-milk"`, `"brown-rice"`) to make the JSON database easy to read and query.
+</Tip>
+
+## FAQs
+
+<AccordionGroup>
+  <Accordion title="What happens if I create two food items with the same id?">
+    The second object overwrites the first in the in-memory store and an alert is logged that includes the previous item's values. Check the logs if a food item unexpectedly changes.
+  </Accordion>
+  <Accordion title="Can I add extra properties beyond id, price, energy, and unit?">
+    Yes. `Food` inherits from `BaseClass`, which allows arbitrary extra properties such as comments or nutritional details beyond kilocalories. Extra properties are preserved when saving to and loading from JSON.
+  </Accordion>
+  <Accordion title="How is price_per_kg useful when I usually buy smaller quantities?">
+    Storing price per kilogram provides a normalised unit that makes different package sizes comparable. The multiplication formula converts it to the actual cost for any gram amount you specify in a recipe.
+  </Accordion>
+</AccordionGroup>
+
+## Related concepts
+
+<Columns cols={2}>
+  <Card title="Recipes" icon="book-open" href="/concepts/recipes">
+    Learn how Food items are combined into recipes with quantities and preparation times.
+  </Card>
+  <Card title="Diets" icon="calendar" href="/concepts/diets">
+    See how Food items and Recipes will be used to plan full daily or weekly diets.
+  </Card>
+</Columns>

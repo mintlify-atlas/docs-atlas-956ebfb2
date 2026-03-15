@@ -1,0 +1,49 @@
+---
+title: Roadmap
+description: Planned and completed features for the Recipes & Food Manager project.
+---
+
+This page tracks what has been built and what is planned for future development.
+
+## Minimum Viable Product
+
+The MVP covers the core data model and persistence layer. Most of these items are complete.
+
+| Feature | Status |
+|---|---|
+| `Food` object with price and energy properties | <Check>Done</Check> |
+| `Recipe` object linking foods with quantities | <Check>Done</Check> |
+| Load and save data to JSON files | <Check>Done</Check> |
+| Populate a substantial food database | <Badge color="yellow">Pending</Badge> |
+| CLI interface showing statistics and costs | <Badge color="yellow">Pending</Badge> |
+
+<Note>
+  The foundation — object model and file persistence — is in place. The next step is filling the database with real food items and surfacing statistics through the CLI.
+</Note>
+
+## Future features
+
+<AccordionGroup>
+  <Accordion title="Unit in Food" icon="scale">
+    Allow foods to declare a `unit` property (grams per unit). When set, quantity multiplications can accept unit strings like `"3u"` instead of a gram count. This makes recipes involving countable items (eggs, apples, slices) more natural to express.
+
+    - [ ] Treat foods with a `unit` property as discrete units during `stats()` aggregation
+    - [ ] Multiply by `"{n}u"` strings for unit-based foods
+  </Accordion>
+
+  <Accordion title="Logging module" icon="file-text">
+    Incorporate Python's `logging` module throughout the application to replace ad-hoc print statements and improve observability.
+
+    - [ ] Set up a structured logging configuration
+    - [ ] Log an alert when an existing object is overwritten (include previous value)
+    - [ ] Log a warning when a unit multiplication is attempted on a food with no `unit` property
+  </Accordion>
+
+  <Accordion title="Diets" icon="calendar">
+    A calendar-based diet planner built on top of the existing food and recipe model.
+
+    - [ ] `Diet` object: a day-by-day or week-by-week plan mapping meals to recipes and foods
+    - [ ] Diet summary: total nutrition (kcal, macros) over the planned period
+    - [ ] Diet summary: total cost and ingredient shopping list
+  </Accordion>
+</AccordionGroup>

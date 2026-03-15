@@ -1,0 +1,213 @@
+---
+title: Understanding statistics
+description: Learn how cost and energy statistics are calculated for food items and recipes, and how to use this data to make better food decisions.
+---
+
+The Recipes & Food Manager tracks cost and kilocalorie data at the ingredient level and automatically aggregates it to the recipe level. This guide explains how the calculations work and how to use the output.
+
+## What the app tracks
+
+<Columns cols={2}>
+  <Card title="Cost per ingredient" icon="euro-sign">
+    Total euro cost of each ingredient in a recipe, derived from the food item's price (€/kg) and the quantity used.
+  </Card>
+  <Card title="Cost per recipe" icon="receipt">
+    Sum of all ingredient costs in a recipe. Updated automatically when food prices change.
+  </Card>
+  <Card title="Energy per ingredient" icon="bolt">
+    Kilocalories contributed by each ingredient, derived from the food item's energy density (kcal/100g) and the quantity used.
+  </Card>
+  <Card title="Energy per recipe" icon="fire">
+    Total kilocalories in the finished recipe — the sum of all ingredient kcal values.
+  </Card>
+</Columns>
+
+## How cost is calculated
+
+Food item prices are stored in **€ per kilogram**. To get the cost for a specific quantity in grams:
+
+```
+cost (€) = price (€/kg) × quantity (g) / 1000
+```
+
+For example, 200g of chicken breast at €8.50/kg:
+
+```
+cost = 8.50 × 200 / 1000 = €1.70
+```
+
+```python
+# Equivalent in code
+price_per_kg = 8.50
+grams        = 200
+cost         = price_per_kg * grams / 1000
+print(f"€{cost:.2f}")  # €1.70
+```
+
+## How energy is calculated
+
+Food item energy is stored in **kcal per 100g**. To get the kilocalories for a specific quantity:
+
+```
+kcal = energy (kcal/100g) × quantity (g) / 100
+```
+
+For example, 200g of chicken breast at 165 kcal/100g:
+
+```
+kcal = 165 × 200 / 100 = 330 kcal
+```
+
+```python
+# Equivalent in code
+energy_per_100g = 165
+grams           = 200
+kcal            = energy_per_100g * grams / 100
+print(f"{kcal:.0f} kcal")  # 330 kcal
+```
+
+## Unit-based quantities
+
+When a food item has the `unit` property set (e.g. one egg = 60g), a unit-based quantity like `"2u"` is first converted to grams before the formulas above are applied.
+
+```
+grams = unit_weight (g) × number_of_units
+cost  = price (€/kg) × grams / 1000
+kcal  = energy (kcal/100g) × grams / 100
+```
+
+For example, 2 eggs where `unit=60`, `price=3.00 €/kg`, `energy=143 kcal/100g`:
+
+```
+grams = 60 × 2       = 120g
+cost  = 3.00 × 120 / 1000 = €0.36
+kcal  = 143 × 120 / 100   = 171.6 ≈ 172 kcal
+```
+
+## Example: full recipe breakdown
+
+Below is a worked example for a simple omelette (2 eggs, 30g cheddar, 10g olive oil).
+
+<Tabs>
+  <Tab title="Per-ingredient breakdown">
+    | Ingredient | Grams | Price (€/kg) | Energy (kcal/100g) | Cost (€) | Kcal |
+    |---|---|---|---|---|---|
+    | eggs | 120g (2u × 60g) | 3.00 | 143 | €0.36 | 172 |
+    | cheddar_cheese | 30g | 12.00 | 403 | €0.36 | 121 |
+    | olive_oil | 10g | 7.00 | 884 | €0.07 | 88 |
+    | **Total** | **160g** | — | — | **€0.79** | **381** |
+  </Tab>
+
+  <Tab title="Calculation steps">
+    ```
+    eggs (2u = 120g):
+      cost  = 3.00  × 120 / 1000 = €0.36
+      kcal  = 143   × 120 / 100  = 171.6 kcal
+
+    cheddar_cheese (30g):
+      cost  = 12.00 × 30  / 1000 = €0.36
+      kcal  = 403   × 30  / 100  = 120.9 kcal
+
+    olive_oil (10g):
+      cost  = 7.00  × 10  / 1000 = €0.07
+      kcal  = 884   × 10  / 100  =  88.4 kcal
+
+    ─────────────────────────────────────────
+    total_cost = 0.36 + 0.36 + 0.07 = €0.79
+    total_kcal = 172  + 121  + 88   =  381 kcal
+    ```
+  </Tab>
+
+  <Tab title="Python code">
+    ```python
+    omelette = Recipe.load("omelette")
+    stats    = omelette.get_stats()
+
+    print(f"Total cost: €{stats['total_cost']:.2f}")
+    print(f"Total kcal: {stats['total_kcal']} kcal")
+    print()
+    print(f"{'Ingredient':<20} {'Grams':>6}  {'Cost':>7}  {'Kcal':>8}")
+    print("-" * 50)
+    for item in stats["ingredients"]:
+        print(
+            f"{item['id']:<20} {item['grams']:>5g}g"
+            f"  €{item['cost']:>5.2f}  {item['kcal']:>6.0f} kcal"
+        )
+    ```
+  </Tab>
+</Tabs>
+
+## Planned statistics features
+
+<Note>
+  The following features are planned for future releases. They are not available in the current version.
+</Note>
+
+<AccordionGroup>
+  <Accordion title="Nutrition patterns">
+    Track kilocalorie and macronutrient intake across multiple days or weeks. Identify which meals or food items contribute the most energy to your diet, and monitor how nutritional balance changes over time.
+  </Accordion>
+
+  <Accordion title="Spending patterns">
+    Analyse grocery costs over time. See which food items or recipes drive the most spending and compare weekly grocery bills across different periods.
+  </Accordion>
+
+  <Accordion title="Critical buying analysis">
+    Identify high-cost food items relative to their nutritional value. Spot opportunities to substitute expensive ingredients with cheaper alternatives that provide similar energy or protein content.
+  </Accordion>
+
+  <Accordion title="Diet summaries">
+    Once the diet calendar is available, summary statistics will cover an entire week: total cost, total kcal, average daily kcal, most expensive day, and a full ingredient breakdown across all meals.
+  </Accordion>
+</AccordionGroup>
+
+## Using statistics to make better food decisions
+
+### Identify high-cost, low-nutrition ingredients
+
+Compare the cost-to-kcal ratio across your food items. An ingredient with a high price and low energy density (e.g. fresh herbs) is fine in small quantities but would be expensive as a primary ingredient.
+
+```python
+all_foods = Food.load_all()
+
+# Cost per 100 kcal — lower is more economical
+for food in all_foods:
+    cost_per_100kcal = (food.price / 10) / food.energy * 100
+    print(f"{food.id:<25}  €{cost_per_100kcal:.3f} per 100 kcal")
+```
+
+### Compare recipes by cost per kcal
+
+```python
+all_recipes = Recipe.load_all()
+
+for recipe in all_recipes:
+    stats = recipe.get_stats()
+    if stats["total_kcal"] > 0:
+        ratio = stats["total_cost"] / stats["total_kcal"] * 100
+        print(f"{recipe.id:<30}  €{ratio:.3f} per 100 kcal")
+```
+
+### Spot expensive ingredients within a recipe
+
+The per-ingredient breakdown from `get_stats()` shows exactly which components drive cost. If one ingredient accounts for most of the cost, consider reducing the quantity or substituting it.
+
+```python
+stats = Recipe.load("pasta_bolognese").get_stats()
+
+# Sort ingredients by cost, descending
+sorted_ingredients = sorted(
+    stats["ingredients"],
+    key=lambda x: x["cost"],
+    reverse=True,
+)
+
+print("Top cost contributors:")
+for item in sorted_ingredients:
+    share = item["cost"] / stats["total_cost"] * 100
+    print(f"  {item['id']:<20}  €{item['cost']:.2f}  ({share:.0f}% of total)")
+```
+
+<Tip>
+  Keep your food item prices up to date after each shopping trip. Because recipe costs are calculated dynamically from food prices, a single price update to a food item immediately flows through to every recipe that uses it.
+</Tip>
